@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+.venv/
+venv/
+env/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Node.js
+node_modules/
+.env
+.env.local
+dist/
+build/
+*.log
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.cache/
+.next/
+.nuxt/   
+
+
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# SQLite databases & WAL sidecars
+*.db
+*.db-wal
+*.db-shm
