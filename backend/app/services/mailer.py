@@ -2,6 +2,7 @@ import json
 import os
 import smtplib
 import socket
+import urllib.error
 import urllib.request
 from email.message import EmailMessage
 from typing import Set
@@ -68,11 +69,16 @@ def execute_safe_test_send(
             headers={
                 "Authorization": f"Bearer {resend_api_key}",
                 "Content-Type": "application/json",
+                "User-Agent": "BlitzOutreach/1.0",
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            resp.read()
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp.read()
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="ignore")
+            raise ValueError(f"Resend API ({exc.code}): {err_body}") from exc
         return {
             "delivery_mode": "resend_https",
             "delivered_to": recipient,
