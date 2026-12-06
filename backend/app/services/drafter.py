@@ -1,10 +1,4 @@
-import json
-import os
-import urllib.request
 from typing import Any, Dict, List
-
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
 
 
 def _deterministic_cold_email(
@@ -48,50 +42,4 @@ def generate_personalized_draft(
     founder: Dict[str, Any],
     match_reasons: List[str],
 ) -> Dict[str, str]:
-    fallback = _deterministic_cold_email(user_profile, founder, match_reasons)
-    startup = founder["startup"]
-
-    prompt = (
-        "Write a crisp, high-signal cold email (under 115 words) from the candidate to the startup founder.\n"
-        "STRICT RULES:\n"
-        "1. Use ONLY facts provided below. Never invent metrics, past jobs, or mutual connections.\n"
-        "2. Reference the founder's public hook or company product specifically in sentence 1-2.\n"
-        "3. Connect 1 concrete project or skill from the candidate.\n"
-        "4. End with a low-friction ask for an engineering internship / founding engineer role.\n"
-        "5. Return ONLY valid JSON with keys: subject, body.\n\n"
-        f"CANDIDATE: {json.dumps({k: user_profile.get(k) for k in ['name', 'education', 'skills', 'projects', 'interests']})}\n"
-        f"FOUNDER: {founder['full_name']} ({founder['role']} at {startup['name']}, {startup['city']})\n"
-        f"STARTUP: {startup['one_liner']} | Stack: {', '.join(startup.get('tech_stack', []))}\n"
-        f"PUBLIC HOOK: {founder.get('public_hook', '')}\n"
-        f"MATCH REASONS: {json.dumps(match_reasons)}\n"
-    )
-
-    try:
-        req = urllib.request.Request(
-            f"{OLLAMA_URL}/api/generate",
-            data=json.dumps(
-                {
-                    "model": OLLAMA_MODEL,
-                    "prompt": prompt,
-                    "format": "json",
-                    "stream": False,
-                    "options": {"temperature": 0.35},
-                }
-            ).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=12.0) as resp:
-            raw_json = json.loads(resp.read().decode("utf-8")).get("response", "{}")
-            parsed = json.loads(raw_json)
-            subject = str(parsed.get("subject", "")).strip()
-            body = str(parsed.get("body", "")).strip()
-            if len(subject) >= 5 and len(body) >= 40:
-                return {
-                    "subject": subject[:160],
-                    "body": body,
-                    "generation_mode": f"ollama:{OLLAMA_MODEL}",
-                }
-            return fallback
-    except Exception:
-        return fallback
+    return _deterministic_cold_email(user_profile, founder, match_reasons)

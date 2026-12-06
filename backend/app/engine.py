@@ -2,13 +2,11 @@ import hashlib
 import json
 import os
 import secrets
-import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .database import DEFAULT_DB_PATH, db_session, init_and_seed_db, utc_now_iso
 from .services.cv_parser import (
-    OLLAMA_URL,
     extract_profile_structured,
     extract_text_from_pdf_bytes,
 )
@@ -301,13 +299,6 @@ def load_founders_with_startups(conn) -> List[Dict[str, Any]]:
 
 
 def get_system_health() -> Dict[str, Any]:
-    ollama_connected = False
-    try:
-        with urllib.request.urlopen(f"{OLLAMA_URL}/api/tags", timeout=1.2) as res:
-            ollama_connected = res.status == 200
-    except Exception:
-        ollama_connected = False
-
     with db_session(get_active_db_path()) as conn:
         startup_count = conn.execute("SELECT COUNT(*) FROM startups").fetchone()[0]
 
@@ -316,7 +307,7 @@ def get_system_health() -> Dict[str, Any]:
         "database": "sqlite_wal",
         "startups_seeded": startup_count,
         "matcher_engine": get_encoder_status(),
-        "llm_engine": "ollama_connected" if ollama_connected else "deterministic_fallback_active",
+        "llm_engine": "deterministic_grounded_templates",
     }
 
 

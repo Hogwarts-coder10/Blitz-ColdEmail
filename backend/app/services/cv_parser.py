@@ -1,14 +1,8 @@
 import io
-import json
-import os
 import re
-import urllib.request
 from typing import Any, Dict, List
 
 from pypdf import PdfReader
-
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
 
 MAX_PDF_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -139,46 +133,9 @@ def deterministic_extract_profile(text: str) -> Dict[str, Any]:
         "skills": _dedupe_clean(skills, 18),
         "interests": _dedupe_clean(interests, 8),
         "projects": _dedupe_clean(projects, 6),
-        "extraction_mode": "deterministic_fallback",
+        "extraction_mode": "deterministic_parser",
     }
 
 
 def extract_profile_structured(text: str) -> Dict[str, Any]:
-    fallback = deterministic_extract_profile(text)
-    prompt = (
-        "Extract structured career facts from the candidate resume/bio below. "
-        "Return ONLY valid JSON with keys: name (string), email (string), education (list of strings), "
-        "past_companies (list of strings), skills (list of strings), interests (list of strings), "
-        "projects (list of concise 1-line project highlights). Do NOT invent facts.\n\n"
-        f"CANDIDATE TEXT:\n{text[:7000]}"
-    )
-    try:
-        req = urllib.request.Request(
-            f"{OLLAMA_URL}/api/generate",
-            data=json.dumps(
-                {
-                    "model": OLLAMA_MODEL,
-                    "prompt": prompt,
-                    "format": "json",
-                    "stream": False,
-                    "options": {"temperature": 0.1},
-                }
-            ).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=10.0) as resp:
-            raw_json = json.loads(resp.read().decode("utf-8")).get("response", "{}")
-            parsed = json.loads(raw_json)
-            return {
-                "name": str(parsed.get("name") or fallback["name"]),
-                "email": str(parsed.get("email") or fallback["email"]),
-                "education": _dedupe_clean(parsed.get("education") or fallback["education"], 6),
-                "past_companies": _dedupe_clean(parsed.get("past_companies") or fallback["past_companies"], 8),
-                "skills": _dedupe_clean(parsed.get("skills") or fallback["skills"], 18),
-                "interests": _dedupe_clean(parsed.get("interests") or fallback["interests"], 8),
-                "projects": _dedupe_clean(parsed.get("projects") or fallback["projects"], 6),
-                "extraction_mode": f"ollama:{OLLAMA_MODEL}",
-            }
-    except Exception:
-        return fallback
+    return deterministic_extract_profile(text)
