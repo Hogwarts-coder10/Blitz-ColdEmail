@@ -1,77 +1,46 @@
-# BLITZ — Local-First Indian Founder Outreach Engine
+# Blitz
 
-Blitz is an end-to-end, zero-API-cost founder discovery and cold-outreach engine built for software engineers and builders targeting India's top engineering teams. 
+**A local-first, deterministic cold outreach engine built for high-signal engineering networking across Indian startups.**
 
-It parses your resume locally, ranks founders using a deterministic hybrid scoring engine, verifies live corporate mail servers via DNS MX records, drafts grounded cold emails, and protects real founder inboxes with an Outbound Guard sandbox.
-
----
-
-## Core Architecture & Features
-
-1. **Local Signal Extraction (`pypdf` + Deterministic NLP)**
-   - Extracts education, past companies, technical stack, open-source contributions, and proof-of-work projects directly from PDF resumes or raw text—zero external cloud parsers required.
-   - Fully editable candidate profile before ranking.
-
-2. **Hybrid Match Scoring Engine**
-   - Combines **55% n-gram TF-IDF cosine similarity** with **45% explicit overlap** (shared tech stack, alumni networks, and domain hooks) to produce transparent, explainable founder rankings.
-
-3. **Live DNS MX Verification (`dnspython`)**
-   - Generates common founder email permutations (`first@domain`, `first.last@domain`, etc.) and queries live DNS MX records to identify Google Workspace / Microsoft 365 configurations and confidence scores.
-
-4. **Grounded Correspondence Studio & Outbound Guard**
-   - Synthesizes concise (<115 words), hallucination-free cold pitches anchored strictly in your extracted proof of work and the founder's public engineering hooks.
-   - **Outbound Guard:** Hard-blocks test sends from ever reaching real startup domains.
-   - **Dual-Mode Mailer:** Automatically provisions disposable **Ethereal Sandbox** inboxes when SMTP credentials are left blank, or seamlessly upgrades to standard `STARTTLS` SMTP when configured.
-
-5. **Two-Way Pipeline & Reply Simulator**
-   - Tracks drafts, test sends, follow-ups, and replies in a persistent SQLite (WAL mode) ledger, complete with a one-click **Simulate Founder Reply** thread generator.
-
-6. **Zero-Dependency Local Auth**
-   - Built-in account registration, login, and session management using `hashlib.pbkdf2_hmac` (SHA-256) and `secrets` backed by SQLite, alongside an ephemeral Guest session mode.
+Blitz ingests a candidate's CV, extracts verified engineering proof of work, ranks 20 curated Indian startups and founders with transparent overlap explanations, resolves founder corporate emails via live DNS MX verification, synthesizes strictly fact-anchored pitches, and dispatches safe test mail behind a domain-level **Outbound Guard**—operating with **zero LLM API dependencies** and **zero hallucinated claims**.
 
 ---
 
-## Tech Stack
+## Key Capabilities
 
-- **Backend:** Python 3.11+, FastAPI, Uvicorn, SQLite (WAL mode), `pypdf`, `dnspython`, `scikit-learn` (TF-IDF)
-- **Frontend:** React 18, Vite, Tailwind CSS, Lucide Icons
-- **Mail Delivery:** Python `smtplib` (`STARTTLS`) + Nodemailer Ethereal API Sandbox
+* **100% Deterministic & API-Free Core:** Resume extraction (`cv_parser.py`), founder ranking (`matcher.py`), and correspondence drafting (`drafter.py`) run locally using deterministic rule-based extraction and grounded synthesis—no OpenAI, Anthropic, or local Ollama server required.
+* **Curated Indian Startup Index:** Ships with 20 high-growth Indian startups across Bengaluru, Mumbai, Delhi NCR, Hyderabad, and Chennai, complete with tech stacks, funding stages, and verifiable founder `public_hook` citations.
+* **Live DNS MX Verification (`email_verify.py`):** Generates ranked corporate email permutations (`first@domain`, `first.last@domain`, `f.last@domain`) and queries live DNS Mail Exchanger (`MX`) records to verify active mail routing and provider infrastructure.
+* **Outbound Guard & Inline Sandbox Preview (`mailer.py` & `OutreachStudio.jsx`):**
+  * Blocks test dispatches to any real startup domain in the database (`blocked_domains`).
+  * Wraps test mail with `[BLITZ TEST -> founder_email]` audit headers.
+  * Supports **Resend HTTPS (`port 443`)**, **SMTP STARTTLS (`port 587`)**, and automatic **`local_sandbox`** fallback with an inline email previewer inside `OutreachStudio` so reviewers can inspect full headers and bodies even when outbound SMTP ports are firewalled.
+* **Closed-Loop Outreach Ledger:** Tracks state transitions (`draft` → `sent` → `replied`), writes immutable audit records to `outbox_logs`, and supports one-click **Simulate Reply** testing.
 
 ---
 
-## Project Structure
+## Architecture & Project Structure
 
 ```text
-ColdEmailTool/
+Blitz/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py              # FastAPI routes & exception handlers
-│   │   ├── engine.py            # Auth, profile, ranking, drafting & outreach orchestration
-│   │   ├── database.py          # SQLite WAL setup & startup/founder seeding
-│   │   ├── models.py            # Pydantic request/response schemas
+│   │   ├── database.py              # SQLite (WAL mode) schema & seed loader
+│   │   ├── engine.py                # Auth, profile, ranking, drafting & outreach orchestration
+│   │   ├── main.py                  # FastAPI routes & threadpool offloading
 │   │   └── services/
-│   │       ├── cv_parser.py     # PDF & raw text signal extraction
-│   │       ├── matcher.py       # Hybrid TF-IDF + overlap founder ranking
-│   │       ├── email_verify.py  # Permutation generator & live DNS MX lookup
-│   │       ├── drafter.py       # Grounded outreach email generator
-│   │       └── mailer.py        # Outbound Guard + Ethereal/SMTP delivery
-│   ├── .env                     # Environment configuration
+│   │       ├── cv_parser.py         # Deterministic PDF & text resume entity extractor
+│   │       ├── matcher.py           # Multi-signal founder ranker & overlap explainer
+│   │       ├── email_verify.py      # Corporate email permutation & live DNS MX verifier
+│   │       ├── drafter.py           # Fact-anchored, zero-hallucination pitch synthesizer
+│   │       └── mailer.py            # Outbound Guard firewall & Resend / SMTP / Sandbox mailer
 │   └── requirements.txt
 └── frontend/
-    ├── public/
-    │   └── art/
-    │       └── plate-needle.jpg # Halftone architectural hero artwork
     ├── src/
-    │   ├── api.js               # Standardized fetch wrapper & error parser
-    │   ├── App.jsx              # Auth state, routing & workspace shell
+    │   ├── api.js                   # Typed REST client
+    │   ├── App.jsx                  # Workspace shell, auth & outreach ledger
     │   └── components/
-    │       ├── LandingPage.jsx
-    │       ├── AuthPage.jsx
-    │       ├── ResumeUploadPage.jsx
-    │       ├── Onboarding.jsx
-    │       ├── Discover.jsx
-    │       ├── OutreachStudio.jsx
-    │       └── Tracker.jsx
+    │       └── OutreachStudio.jsx   # Founder dossier, draft composer & inline sandbox preview
     └── package.json
 ```
 
@@ -79,34 +48,19 @@ ColdEmailTool/
 
 ## Local Development Setup
 
-### 1. Backend Setup
+### 1. Backend (FastAPI + SQLite)
 
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-Create a `backend/.env` file (leave `SMTP_HOST` and `SMTP_USER` blank to use the zero-config Ethereal Sandbox):
-
-```env
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_USER=
-SMTP_PASSWORD=
-SMTP_FROM_NAME=Blitz Outreach Desk
-```
-
-Start the FastAPI server:
-
-```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
-### 2. Frontend Setup
+The SQLite database (`backend/data/blitz.db`) initializes and seeds the 20 Indian startups automatically on startup.
 
-In a separate terminal:
+### 2. Frontend (React + Vite)
 
 ```bash
 cd frontend
@@ -118,16 +72,21 @@ Open `http://localhost:5173` in your browser.
 
 ---
 
-## Email Delivery Modes
+## Configuration (Optional Environment Variables)
 
-| Mode | Configuration in `backend/.env` | Behavior |
+Blitz works out of the box with **zero environment variables** configured (defaulting to `local_sandbox` / Ethereal delivery). For cloud deployments (e.g., Render + Vercel), you can optionally configure:
+
+| Variable | Description | Default |
 | :--- | :--- | :--- |
-| **Ethereal Sandbox (Default)** | Leave `SMTP_HOST` and `SMTP_USER` empty | Auto-generates a disposable Ethereal inbox on send and displays the clickable web inbox link + credentials directly in the UI and terminal. |
-| **Real SMTP (`STARTTLS`)** | Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASSWORD` | Delivers safe test emails directly to the **Test Inbox** address entered in the Founder Desk while keeping real founder domains locked. |
+| `RESEND_API_KEY` | Resend API key for HTTPS (`port 443`) inbox delivery when SMTP ports are blocked. Unverified external reviewer addresses automatically fall back to `local_sandbox`. | `""` (disabled) |
+| `RESEND_FROM` | Verified sender identity for Resend. | `Blitz Outreach Desk <onboarding@resend.dev>` |
+| `SMTP_HOST` / `SMTP_PORT` | Custom SMTP relay host and port. | `""` / `587` |
+| `SMTP_USER` / `SMTP_PASSWORD` | Credentials for custom SMTP relay. | `""` |
+| `PROOFR_DB_PATH` | Custom filesystem path for the SQLite database file. | `backend/data/blitz.db` |
 
 ---
 
-## Deployment Notes
+## Outbound Safety Guarantees
 
-- **Database Persistence:** Blitz stores users, sessions, candidate profiles, and outreach logs in SQLite (`WAL` mode). When deploying via Docker, Render, Railway, or a VPS, mount a persistent volume to the directory containing the SQLite database file (configurable via `PROOFR_DB_PATH`).
-- **Single-Origin Serving:** For production, run `npm run build` inside `frontend/` and mount `frontend/dist` via FastAPI's `StaticFiles` so a single Uvicorn/Gunicorn process serves both the UI and `/api` routes.
+1. **Zero Production Leakage:** Every send request is validated against the target founder's inferred address and the full set of startup domains in SQLite; matching domains raise an immediate Outbound Guard block before any network socket is opened.
+2. **Audit Logging:** Every dispatched test email and simulated founder reply is persisted to `outbox_logs` with timestamp, delivery transport (`resend_https`, `smtp_tls`, `ethereal_sandbox`, or `local_sandbox`), and recipient metadata.
