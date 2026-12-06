@@ -211,7 +211,7 @@ export default function App() {
       {/* Halftone Landmark Banner Strip */}
       <div className="relative w-full overflow-hidden border-b border-zinc-200 bg-white">
         <img
-          src="/art/plate-needle.jpg"
+          src="/art/plate-needle.webp"
           alt="Halftone tower banner"
           className="absolute inset-0 h-full w-full object-cover object-right opacity-90"
         />

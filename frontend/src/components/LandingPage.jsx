@@ -327,7 +327,7 @@ export default function LandingPage({
       {/* FULL-BLEED HALFTONE LANDMARK HERO HEADER (PLATE-NEEDLE ONLY) */}
       <section className="relative w-full overflow-hidden border-b border-zinc-200">
         <img
-          src="/art/plate-needle.jpg"
+          src="/art/plate-needle.webp"
           alt="Halftone tower landmark"
           className="animate-ken-burns absolute inset-0 h-full w-full object-cover object-right opacity-95"
         />
@@ -723,7 +723,7 @@ export default function LandingPage({
       {/* FULL-BLEED HALFTONE COASTAL FOOTER */}
       <footer className="relative mt-auto w-full overflow-hidden border-t border-zinc-200">
         <img
-          src="/art/plate-spire.jpg"
+          src="/art/plate-spire.webp"
           alt="Halftone coastal monument footer"
           className="animate-ken-burns absolute inset-0 h-full w-full object-cover object-right opacity-95"
         />

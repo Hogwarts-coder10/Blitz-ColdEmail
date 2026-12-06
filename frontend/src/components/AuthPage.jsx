@@ -265,7 +265,7 @@ export default function AuthPage({ onAuthSuccess, onBackToLanding }) {
       {/* Right Halftone Art Showcase */}
       <div className="hidden lg:block lg:col-span-6 relative overflow-hidden border-l border-zinc-200 bg-zinc-50">
         <img
-          src="/art/plate-needle.jpg"
+          src="/art/plate_mountain2.webp"
           alt="Halftone architectural landmark"
           className="animate-ken-burns absolute inset-0 h-full w-full object-cover"
         />
