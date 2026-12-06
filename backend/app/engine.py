@@ -1,5 +1,7 @@
+import hashlib
 import json
 import os
+import secrets
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -14,10 +16,6 @@ from .services.drafter import generate_personalized_draft
 from .services.email_verify import enrich_founder_email
 from .services.mailer import execute_safe_test_send
 from .services.matcher import get_encoder_status, rank_founders_for_user
-
-
-import hashlib
-import secrets
 
 
 def _ensure_auth_tables(conn) -> None:
@@ -43,6 +41,12 @@ def _ensure_auth_tables(conn) -> None:
         )
         """
     )
+
+
+def _ensure_outreach_columns(conn) -> None:
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(outreach)").fetchall()}
+    if "delivery_mode" not in cols:
+        conn.execute("ALTER TABLE outreach ADD COLUMN delivery_mode TEXT")
 
 
 def _hash_password(password: str, salt: Optional[str] = None) -> tuple[str, str]:
@@ -143,6 +147,7 @@ def logout_session(token: str) -> Dict[str, Any]:
         _ensure_auth_tables(conn)
         conn.execute("DELETE FROM auth_sessions WHERE token = ?", (token,))
     return {"ok": True}
+
 
 def get_active_db_path() -> Path:
     return Path(os.getenv("PROOFR_DB_PATH", str(DEFAULT_DB_PATH)))
@@ -446,6 +451,7 @@ def send_outreach_safely(
 
     now = utc_now_iso()
     with db_session(get_active_db_path()) as conn:
+        _ensure_outreach_columns(conn)
         conn.execute(
             """
             INSERT INTO outreach (
@@ -499,15 +505,18 @@ def send_outreach_safely(
         "delivery_mode": delivery["delivery_mode"],
         "delivered_to": delivery["delivered_to"],
         "intended_founder_email": target_founder["inferred_email"],
+        "subject": subject,
+        "body": body,
         "ethereal_web": delivery.get("ethereal_web"),
         "ethereal_user": delivery.get("ethereal_user"),
         "ethereal_pass": delivery.get("ethereal_pass"),
         "sent_at": now,
-    } 
+    }
 
 
 def list_all_outreach() -> List[Dict[str, Any]]:
     with db_session(get_active_db_path()) as conn:
+        _ensure_outreach_columns(conn)
         rows = conn.execute(
             """
             SELECT

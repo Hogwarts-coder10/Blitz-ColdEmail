@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { RefreshCw, Send, ShieldAlert, CheckCircle2, ExternalLink } from "lucide-react";
+import { RefreshCw, Send, ShieldAlert, CheckCircle2, ExternalLink, Eye, EyeOff } from "lucide-react";
 import { api } from "../api";
 
 export default function OutreachStudio({
@@ -16,6 +16,7 @@ export default function OutreachStudio({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [showSandboxPreview, setShowSandboxPreview] = useState(true);
 
   useEffect(() => {
     if (profile?.email && !testEmail) {
@@ -57,9 +58,15 @@ export default function OutreachStudio({
         body,
         test_recipient_email: testEmail,
       });
+      setShowSandboxPreview(true);
       setFeedback({
         type: "success",
         text: `Test sent via ${res.delivery_mode} -> ${res.delivered_to} (${res.intended_founder_email} protected).`,
+        deliveryMode: res.delivery_mode,
+        deliveredTo: res.delivered_to,
+        intendedFounderEmail: res.intended_founder_email,
+        previewSubject: res.subject || subject,
+        previewBody: res.body || body,
         etherealWeb: res.ethereal_web,
         etherealUser: res.ethereal_user,
         etherealPass: res.ethereal_pass,
@@ -204,7 +211,7 @@ export default function OutreachStudio({
               <input
                 value={testEmail}
                 onChange={(e) => setTestEmail(e.target.value)}
-                placeholder="Leave blank for Ethereal sandbox inbox"
+                placeholder="Enter test email or leave blank for sandbox"
                 className="w-full bg-transparent font-mono text-xs text-zinc-900 placeholder-zinc-400 focus:outline-none"
               />
             </div>
@@ -217,16 +224,60 @@ export default function OutreachStudio({
 
         {feedback && (
           <div
-            className={`space-y-2 rounded-xl border px-3.5 py-3 font-mono text-xs ${
+            className={`space-y-2.5 rounded-xl border px-3.5 py-3 font-mono text-xs ${
               feedback.type === "success"
                 ? "border-emerald-200 bg-emerald-50 text-emerald-900"
                 : "border-rose-200 bg-rose-50 text-rose-800"
             }`}
           >
-            <div className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <span>{feedback.text}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{feedback.text}</span>
+              </div>
+
+              {feedback.deliveryMode === "local_sandbox" && (
+                <button
+                  type="button"
+                  onClick={() => setShowSandboxPreview((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-900 shadow-sm hover:bg-emerald-100/50"
+                >
+                  {showSandboxPreview ? (
+                    <>
+                      <EyeOff className="h-3 w-3" />
+                      Hide Sandbox Email
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-3 w-3" />
+                      Preview Sandbox Email
+                    </>
+                  )}
+                </button>
+              )}
             </div>
+
+            {feedback.deliveryMode === "local_sandbox" && showSandboxPreview && (
+              <div className="ml-6 rounded-lg border border-emerald-200 bg-white p-3.5 text-zinc-800 shadow-sm">
+                <div className="space-y-1 border-b border-zinc-200 pb-2.5 text-[11px] text-zinc-600">
+                  <div>
+                    <strong className="text-zinc-900">Intended Target:</strong>{" "}
+                    {feedback.intendedFounderEmail}
+                  </div>
+                  <div>
+                    <strong className="text-zinc-900">Sandbox Recipient:</strong>{" "}
+                    {feedback.deliveredTo}
+                  </div>
+                  <div>
+                    <strong className="text-zinc-900">Subject:</strong> [BLITZ TEST -&gt;{" "}
+                    {feedback.intendedFounderEmail}] {feedback.previewSubject}
+                  </div>
+                </div>
+                <pre className="mt-2.5 whitespace-pre-wrap font-sans text-sm leading-relaxed text-zinc-900">
+                  {feedback.previewBody}
+                </pre>
+              </div>
+            )}
 
             {feedback.etherealUser && (
               <div className="ml-6 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-[11px] text-zinc-700">
