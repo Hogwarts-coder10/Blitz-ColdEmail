@@ -57,8 +57,9 @@ def execute_safe_test_send(
 
     # 1. HTTPS API delivery (works on Render Free since port 443 is open)
     if resend_api_key:
+        resend_from = os.getenv("RESEND_FROM", f"{from_name} <onboarding@resend.dev>").strip()
         payload = json.dumps({
-            "from": os.getenv("RESEND_FROM", f"{from_name} <onboarding@resend.dev>"),
+            "from": resend_from,
             "to": [recipient],
             "subject": wrapped_subject,
             "text": wrapped_body,
@@ -76,13 +77,18 @@ def execute_safe_test_send(
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
                 resp.read()
+            return {
+                "delivery_mode": "resend_https",
+                "delivered_to": recipient,
+            }
         except urllib.error.HTTPError as exc:
             err_body = exc.read().decode("utf-8", errors="ignore")
+            if exc.code == 403 and "only send testing emails to your own email address" in err_body.lower():
+                return {
+                    "delivery_mode": "local_sandbox",
+                    "delivered_to": recipient,
+                }
             raise ValueError(f"Resend API ({exc.code}): {err_body}") from exc
-        return {
-            "delivery_mode": "resend_https",
-            "delivered_to": recipient,
-        }
 
     # 2. Standard SMTP delivery (with automatic sandbox fallback if host blocks ports 25/465/587)
     msg = EmailMessage()
